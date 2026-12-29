@@ -1,0 +1,25 @@
+[data-adblocker-rail] {
+  display: contents;
+}
+
+[data-adblocker-rail]:has([data-adblocker='sponsored']) {
+  display: none;
+}
+
+[data-adblocker-notice] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--secondary-text, #65676b);
+}
+
+[data-adblocker-notice] button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--blue-link, #0866ff);
+  cursor: pointer;
+}
