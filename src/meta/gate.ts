@@ -18,8 +18,10 @@ export interface Verdict {
   keepNode?: boolean;
 }
 
+export type Props = Readonly<Record<string, unknown>>;
+
 export interface RuleInput<K extends string> {
-  props: Record<string, any>;
+  props: Props;
   settings: Settings<K>;
   /** Pathname at mount time: a unit keeps its context while dialogs change the address. */
   path: string;
@@ -44,7 +46,7 @@ export function gate<K extends string>(
     const Original = exported.get();
     if (!isComponent(Original)) return false;
 
-    function Gate(props: Record<string, any>): unknown {
+    function Gate(props: Props): unknown {
       const React = pageReact();
       const h = React.createElement;
       const settings = React.useSyncExternalStore(page.settings.subscribe, page.settings.get);

@@ -11,10 +11,13 @@ No network requests, no analytics, one permission (`storage`), no runtime depend
 
 ## Develop
 
+Everything is TypeScript. `dist/` is the compiled output, since Chrome cannot run TypeScript.
+Needs Node 22.6+.
+
     npm install
     npm run build    # or: npm run watch
     npm run check    # type check
-    npm test         # needs Node 22.6+
+    npm test
 
 ## Layout
 

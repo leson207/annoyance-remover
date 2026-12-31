@@ -1,7 +1,7 @@
 // Decides what a feed unit is. Pure, so it can be tested without a browser.
 import type { Settings } from '../../core/site.ts';
 import type { Category } from '../../core/stats.ts';
-import type { Verdict } from '../../meta/gate.ts';
+import type { Props, Verdict } from '../../meta/gate.ts';
 import type { FacebookOption } from './site.ts';
 
 export interface FeedUnit {
@@ -54,13 +54,14 @@ export function classify(feedUnit: FeedUnit, settings: Settings<FacebookOption>,
 }
 
 /** The boundary around a feed unit receives the unit either directly or a few elements further down. */
-export function findUnitId(props: Record<string, any> | undefined, depth = 4): string | undefined {
+export function findUnitId(props: Props | undefined, depth = 4): string | undefined {
   if (!props) return undefined;
-  const id = props.feedUnit?.__id ?? props.feedUnit?.id;
+  const unit = props.feedUnit as { __id?: unknown; id?: unknown } | null | undefined;
+  const id = unit?.__id ?? unit?.id;
   if (typeof id === 'string') return id;
   if (depth === 0) return undefined;
   for (const child of [props.children].flat()) {
-    const found = findUnitId(child?.props, depth - 1);
+    const found = findUnitId((child as { props?: Props } | null | undefined)?.props, depth - 1);
     if (found !== undefined) return found;
   }
   return undefined;

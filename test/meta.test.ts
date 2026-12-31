@@ -4,10 +4,38 @@ import { addCounts } from '../src/core/stats.ts';
 import { hookModules, type ModulePatch } from '../src/meta/haste.ts';
 import { RelayReader } from '../src/meta/relay.ts';
 
+interface Exports {
+  default?: unknown;
+}
+type Factory = (
+  global: null,
+  require: null,
+  importDefault: null,
+  importNamespace: null,
+  module: { exports: unknown },
+  requireLazy: null,
+  exports: Exports,
+) => unknown;
+type Define = (name: string, deps: string[], factory: Factory) => unknown;
+interface Host {
+  __d?: Define;
+}
+
+/** Factory bodies for the two export styles. */
+const esModule =
+  (value: unknown): Factory =>
+  (...args) =>
+    (args[6].default = value);
+const commonJs =
+  (value: unknown): Factory =>
+  (...args) =>
+    (args[4].exports = value);
+
 /** Runs a factory the way the page's loader does: `module` is the 5th argument, `exports` the 7th. */
-function run(factory: Function) {
-  const module = { exports: {} as any };
-  factory(null, null, null, null, module, module.exports, module.exports);
+function run(factory: Factory): unknown {
+  const exports: Exports = {};
+  const module: { exports: unknown } = { exports };
+  factory(null, null, null, null, module, null, exports);
   return module.exports;
 }
 
@@ -17,7 +45,7 @@ const addExclamation: ModulePatch = (exported) => {
   return true;
 };
 
-function hooked(host: { __d?: any } = {}) {
+function hooked(host: Host = {}) {
   const names: string[] = [];
   hookModules(host, new Map([['target', addExclamation]]), (name, ok) => names.push(ok ? name : `failed:${name}`));
   return { host, names };
@@ -25,36 +53,33 @@ function hooked(host: { __d?: any } = {}) {
 
 test('patches ES and CommonJS exports, and only the named modules', () => {
   const { host, names } = hooked();
-  const results: any[] = [];
-  host.__d = (_name: string, _deps: string[], factory: Function) => results.push(run(factory));
+  const results: unknown[] = [];
+  host.__d = (_name, _deps, factory) => results.push(run(factory));
 
-  host.__d('target', [], (...args: any[]) => (args[6].default = 'es'));
-  host.__d('target', [], (...args: any[]) => (args[4].exports = 'cjs'));
-  host.__d('other', [], (...args: any[]) => (args[6].default = 'other'));
+  host.__d('target', [], esModule('es'));
+  host.__d('target', [], commonJs('cjs'));
+  host.__d('other', [], esModule('other'));
+  host.__d('target', [], esModule(7));
 
-  host.__d('target', [], (...args: any[]) => (args[6].default = 7));
-
-  assert.equal(results[0].default, 'es!');
-  assert.equal(results[2].default, 'other');
-  assert.equal(results[3].default, 7);
+  assert.deepEqual(results, [{ default: 'es!' }, 'cjs!', { default: 'other' }, { default: 7 }]);
   assert.deepEqual(names, ['target', 'target', 'failed:target']);
 });
 
 test('a definition replayed from the early stub to the real loader is patched once', () => {
   const { host } = hooked();
-  const queue: any[][] = [];
-  host.__d = (...definition: any[]) => queue.push(definition);
-  host.__d('target', [], (...args: any[]) => (args[6].default = 'x'));
+  const queue: Parameters<Define>[] = [];
+  host.__d = (...definition) => queue.push(definition);
+  host.__d('target', [], esModule('x'));
 
-  let result: any;
-  host.__d = (_name: string, _deps: string[], factory: Function) => (result = run(factory));
+  let result: unknown;
+  host.__d = (_name, _deps, factory) => (result = run(factory));
   host.__d(...queue[0]!);
 
-  assert.equal(result.default, 'x!');
+  assert.deepEqual(result, { default: 'x!' });
 });
 
 test('wraps a loader that already exists, and re-assigning it does not stack wrappers', () => {
-  const host: { __d?: any } = { __d: (_n: string, _d: string[], f: Function) => run(f) };
+  const host: Host = { __d: (_name, _deps, factory) => run(factory) };
   hooked(host);
   const wrapped = host.__d;
   host.__d = wrapped;
@@ -62,19 +87,20 @@ test('wraps a loader that already exists, and re-assigning it does not stack wra
 });
 
 test('reads linked records from the store Relay is built with', () => {
-  const records: Record<string, any> = {
+  const records: Record<string, Record<string, unknown>> = {
     post: { actors: { __refs: ['page'] }, sponsored_data: { __ref: 'ad' }, gone: { __ref: 'nothing' } },
     page: { subscribe_status: 'CAN_SUBSCRIBE' },
     ad: { ad_id: '42' },
   };
-  const relay = new RelayReader();
-  let Queue: any = class {
+  type QueueClass = new (store: unknown) => { store: unknown };
+  let Queue: QueueClass = class {
     store: unknown;
     constructor(store: unknown) {
       this.store = store;
     }
   };
-  relay.capture({ get: () => Queue, set: (value) => (Queue = value) });
+  const relay = new RelayReader();
+  relay.capture({ get: () => Queue, set: (value) => (Queue = value as QueueClass) });
   assert.equal(relay.connected, false);
 
   const queue = new Queue({ getSource: () => ({ get: (id: string) => records[id] }) });

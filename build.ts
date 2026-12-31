@@ -1,8 +1,7 @@
 import { cp, rm } from 'node:fs/promises';
 import * as esbuild from 'esbuild';
 
-/** @type {import('esbuild').BuildOptions} */
-const options = {
+const options: esbuild.BuildOptions = {
   entryPoints: {
     facebook: 'src/sites/facebook/page.ts',
     bridge: 'src/extension/bridge.ts',
