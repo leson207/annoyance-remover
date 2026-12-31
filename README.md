@@ -5,9 +5,10 @@ No network requests, no analytics, one permission (`storage`), no runtime depend
 
 ## Install
 
-1. Remove or disable any other Facebook feed cleaner. Two of them hooking the same page will conflict.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, pick `dist/`.
-3. Reload any open Facebook tab. After that, popup changes apply instantly.
+1. Build the extension (Node 22.6+): `npm install && npm run build`. This creates `dist/`.
+2. Remove or disable any other Facebook feed cleaner. Two of them hooking the same page will conflict.
+3. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, pick `dist/`.
+4. Reload any open Facebook tab. After that, popup changes apply instantly.
 
 ## Develop
 
@@ -38,7 +39,7 @@ Facebook's Relay store, not from visible text.
 
 - **New Facebook rule:** add an option in `sites/facebook/site.ts` (the popup picks it up), then map a
   module name to it in `sites/facebook/rules.ts`.
-- **New site:** add `sites/<name>/`, list it in `core/sites.ts`, add its entry to `build.mjs` and its
+- **New site:** add `sites/<name>/`, list it in `core/sites.ts`, add its entry to `build.ts` and its
   matches to `static/manifest.json`. `src/meta/` is Facebook-stack specific; other sites bring their own hooks.
 
 ## When something stops working

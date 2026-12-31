@@ -12,5 +12,7 @@ chrome.runtime.onMessage.addListener((message: RemovedMessage, sender) => {
   if (message.type !== 'removed') return;
   writes = writes.then(() => addStats(message.site, message.delta)).catch(console.error);
   const tabId = sender.tab?.id;
-  if (tabId !== undefined) void chrome.action.setBadgeText({ tabId, text: compact.format(message.tabTotal) });
+  if (tabId === undefined) return;
+  // Rejects when the tab was closed in the meantime.
+  chrome.action.setBadgeText({ tabId, text: compact.format(message.tabTotal) }).catch(() => {});
 });

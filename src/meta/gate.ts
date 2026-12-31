@@ -45,6 +45,7 @@ export function gate<K extends string>(
   return (exported) => {
     const Original = exported.get();
     if (!isComponent(Original)) return false;
+    let failed = false;
 
     function Gate(props: Props): unknown {
       const React = pageReact();
@@ -57,7 +58,12 @@ export function gate<K extends string>(
       try {
         if (!revealed) verdict = rule({ props, settings, path });
       } catch (error) {
-        console.warn('[adblocker] rule failed, showing the content', error);
+        // Once is enough: a broken rule tends to fail for every item, on every render.
+        if (!failed) {
+          failed = true;
+          console.warn('[adblocker] rule failed, showing the content', error);
+          page.problem(`A filter failed, so some content is not removed (${error}).`);
+        }
       }
 
       const { category, id } = verdict ?? {};

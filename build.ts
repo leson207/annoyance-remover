@@ -1,3 +1,4 @@
+import { watch } from 'node:fs';
 import { cp, rm } from 'node:fs/promises';
 import * as esbuild from 'esbuild';
 
@@ -16,8 +17,13 @@ const options: esbuild.BuildOptions = {
   logLevel: 'info',
 };
 
-await rm('dist', { recursive: true, force: true });
-await cp('static', 'dist', { recursive: true });
+const copyStatic = () => cp('static', 'dist', { recursive: true });
 
-if (process.argv.includes('--watch')) await (await esbuild.context(options)).watch();
-else await esbuild.build(options);
+await rm('dist', { recursive: true, force: true });
+await copyStatic();
+
+if (process.argv.includes('--watch')) {
+  await (await esbuild.context(options)).watch();
+  // esbuild only follows the scripts; the manifest, styles and icons are ours to keep in sync.
+  watch('static', { recursive: true }, () => void copyStatic().catch(console.error));
+} else await esbuild.build(options);
